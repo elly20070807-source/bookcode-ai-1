@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookCode AI｜智慧索書號解析器</title>
+<style>
+:root{--blue:#2457a6;--blue2:#eaf1fc;--ink:#243247;--muted:#64748b;--line:#e3e9f2;--bg:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Noto Sans TC",sans-serif;line-height:1.65}
+header{background:linear-gradient(120deg,#173d78,#3976c7);color:white;padding:34px 20px 42px}
+.wrap{max-width:920px;margin:auto;padding:0 18px}
+.brand{font-size:13px;letter-spacing:2px;opacity:.85}.hero h1{font-size:34px;margin:8px 0 2px}.hero p{margin:0;color:#e4edff}
+main{margin:-20px auto 50px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:white;padding:10px 16px;border-radius:12px;cursor:pointer;color:var(--muted);font-weight:600}
+.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+.panel,.result{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 8px 24px #1e3a5f0a}
+h2{font-size:19px;margin:0 0 8px}.sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+label{font-weight:700;display:block;margin:14px 0 6px}
+input,textarea{width:100%;border:1px solid #cfd8e6;border-radius:11px;padding:13px;font-size:16px;color:var(--ink);background:white}
+textarea{min-height:150px;resize:vertical}
+button.primary{background:var(--blue);color:white;border:0;border-radius:11px;padding:12px 19px;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:var(--blue2);color:var(--blue);border:0;border-radius:10px;padding:9px 13px;cursor:pointer;margin:5px 5px 0 0}
+button:hover{filter:brightness(.97)}
+.note{font-size:13px;color:var(--muted);background:#f7f9fc;border-radius:10px;padding:11px 13px;margin-top:14px}
+.hidden{display:none}.pill{display:inline-block;background:#edf3ff;color:var(--blue);border-radius:30px;padding:3px 10px;font-size:12px;font-weight:700}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
+.part{border:1px solid var(--line);border-radius:13px;padding:15px}.part strong{display:block;font-size:24px;color:var(--blue);overflow-wrap:anywhere}.part small{color:var(--muted)}
+.data{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;margin-top:12px}.data div:nth-child(odd){color:var(--muted);font-weight:700}
+.warning{background:#fff8e8;border:1px solid #f5dfad;padding:12px;border-radius:11px;color:#76551b;margin-top:14px;font-size:14px}
+.success{background:#eef8f1;border:1px solid #cce8d4;padding:12px;border-radius:11px;color:#245b35;margin-top:14px;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:560px){.hero h1{font-size:28px}.panel,.result{padding:17px}.data{grid-template-columns:100px 1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap hero">
+<div class="brand">BOOKCODE AI · LIBRARY SCIENCE</div>
+<h1>BookCode AI</h1><p>智慧索書號解析器｜讓每一組索書號都更容易理解</p>
+</div></header>
+<main class="wrap">
+<div class="tabs">
+<button class="tab active" data-tab="call">索書號解析</button>
+<button class="tab" data-tab="record">館藏資料辨識</button>
+</div>
+<section id="call" class="panel">
+<h2>輸入索書號</h2><p class="sub">先辨識索書號中的分類號與後續號碼；不確定的編目細節會另外提醒。</p>
+<label for="callno">索書號</label>
+<input id="callno" placeholder="例如：827.2 1062" value="827.2 1062">
+<div><button class="primary" onclick="parseCall()">開始解析</button><button class="secondary" onclick="setSample()">載入輔大館藏範例</button><button class="secondary" onclick="clearCall()">清除</button></div>
+<div id="callResult" class="result" style="margin-top:18px">
+<h2>解析結果</h2><div class="parts">
+<div class="part"><small>分類號（第一段）</small><strong>827.2</strong><span class="pill">已辨識</span></div>
+<div class="part"><small>後續號碼（其餘部分）</small><strong>1062</strong><span class="pill">待確認細目</span></div>
+</div>
+<div class="warning">提醒：目前只能依空格初步切分。後續號碼是否為著者號，須依該圖書館的編目規則確認。</div>
+</div>
+</section>
+<section id="record" class="panel hidden">
+<h2>貼上館藏資料</h2><p class="sub">可貼上從圖書館館藏頁面複製的文字，系統會嘗試找出常見欄位。</p>
+<label for="recordText">館藏資料文字</label>
+<textarea id="recordText" placeholder="例如：作者 王昕&#10;書名 志怪：子部小說知識史研究&#10;出版項 北京市：中國人民大學出版社，2026&#10;索書號 827.2 1062&#10;條碼 E0237330"></textarea>
+<div><button class="primary" onclick="parseRecord()">辨識書目資料</button><button class="secondary" onclick="setRecordSample()">載入《志怪》範例</button><button class="secondary" onclick="clearRecord()">清除</button></div>
+<div id="recordResult" class="result hidden" style="margin-top:18px"></div>
+</section>
+<div class="note"><strong>使用提醒：</strong>這是課堂學習用的初步辨識工具，不會連線查詢輔大圖書館資料庫，也不會自行驗證分類號或著者號的正確性。解析結果請以館藏紀錄及課堂採用的編目規則為準。</div>
+</main>
+<footer>BookCode AI · 智慧索書號解析器｜課堂作業原型</footer>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+ $('call').classList.toggle('hidden',b.dataset.tab!=='call');$('record').classList.toggle('hidden',b.dataset.tab!=='record');
+}));
+function parseCall(){
+ const raw=$('callno').value.trim();const box=$('callResult');
+ if(!raw){box.innerHTML='<div class="warning">請先輸入索書號。</div>';return}
+ const tokens=raw.split(/\s+/);const classification=tokens[0];const rest=tokens.slice(1);
+ const looksLikeClass=/^\d{1,3}(\.\d+)?$/.test(classification);
+ let html='<h2>解析結果</h2><div class="parts">';
+ html+=`<div class="part"><small>第一段｜分類號候選</small><strong>${esc(classification)}</strong><span class="pill">${looksLikeClass?'格式初步符合數字分類號':'格式需人工確認'}</span><p class="sub">通常用來表示圖書所屬的學科或主題類別。</p></div>`;
+ if(rest.length){html+=`<div class="part"><small>後續部分</small><strong>${esc(rest.join(' '))}</strong><span class="pill">待確認細目</span><p class="sub">可能包含著者號、卷次或其他館藏標記，不能只靠字串確定。</p></div>`}
+ else{html+='<div class="part"><small>後續部分</small><strong>未輸入</strong><p class="sub">目前沒有其他索書號標記。</p></div>'}
+ html+='</div><div class="warning">解析限制：本工具依空格做初步切分。分類號的實際意義，以及後續號碼是否為著者號，仍須查核中圖法與該館編目規則。</div>';
+ box.innerHTML=html;
+}
+function setSample(){$('callno').value='827.2 1062';parseCall()}
+function clearCall(){$('callno').value='';$('callResult').innerHTML='<h2>解析結果</h2><p class="sub">輸入索書號後，結果會顯示在這裡。</p>'}
+function setRecordSample(){$('recordText').value='作者 王昕\\n書名 志怪：子部小說知識史研究\\n出版項 北京市：中國人民大學出版社，2026\\n索書號 827.2 1062\\n條碼 E0237330\n國際標準書號 9787300343730';parseRecord()}
+function clearRecord(){$('recordText').value='';$('recordResult').classList.add('hidden')}
+function parseRecord(){
+ const t=$('recordText').value.trim(), box=$('recordResult');
+ if(!t){box.classList.remove('hidden');box.innerHTML='<div class="warning">請先貼上館藏資料。</div>';return}
+ const patterns=[
+  ['作者',/(?:作者|著者)\s*[:：]?\s*([^\n]+)/],
+  ['書名',/(?:書名|題名)\s*[:：]?\s*([^\n]+)/],
+  ['出版項',/(?:出版項|出版資料)\s*[:：]?\s*([^\n]+)/],
+  ['索書號',/(?:索書號|索書)\s*[:：]?\s*([^\n]+)/],
+  ['條碼',/(?:條碼|條碼號)\s*[:：]?\s*([^\n]+)/],
+  ['國際標準書號（ISBN）',/(?:國際標準書號|ISBN)\s*[:：]?\s*([0-9Xx\-]+)/i]
+ ];
+ let rows='';
+ patterns.forEach(([label,re])=>{const m=t.match(re);rows+=`<div>${label}</div><div>${m?esc(m[1].trim()):'<span style="color:#94a3b8">未辨識到</span>'}</div>`});
+ box.innerHTML='<h2>書目辨識結果</h2><div class="data">'+rows+'</div><div class="warning">這是依欄位名稱與文字格式進行的初步辨識；若原始館藏資料沒有明確標籤，或內容跨行，可能需要人工修正。條碼不是索書號。</div>';
+ box.classList.remove('hidden');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+parseCall();
+</script>
+</body></html>
